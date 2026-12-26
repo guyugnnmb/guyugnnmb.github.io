@@ -1,0 +1,103 @@
+:root {
+  /* 8px base spatial scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+
+  /* Concentric radii ladder (strictly <= 16px, zero inflated pills on cards) */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Modern sans + crisp monospace font stacks */
+  --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  /* Layout width */
+  --container-max: 1120px;
+  --nav-height: 64px;
+}
+
+/* Polar Night — Dark Theme (Default) */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #242933;
+  --bg-surface: #2e3440;
+  --bg-elevated: #3b4252;
+  --bg-hover: #434c5e;
+
+  --border-subtle: rgba(216, 222, 233, 0.08);
+  --border-strong: rgba(216, 222, 233, 0.16);
+
+  --text-primary: #eceff4;
+  --text-secondary: #d8dee9;
+  --text-muted: #9aa5b8;
+
+  /* Single primary accent (Nord Frost nord8) */
+  --accent: #88c0d0;
+  --accent-hover: #8fbcbb;
+  --accent-soft: rgba(136, 192, 208, 0.12);
+  --accent-contrast: #242933;
+
+  /* Desaturated Nord Aurora semantic colors */
+  --status-ok: #a3be8c;
+  --status-ok-bg: rgba(163, 190, 140, 0.14);
+  --status-warn: #ebcb8b;
+  --status-warn-bg: rgba(235, 203, 139, 0.14);
+  --status-err: #bf616a;
+  --status-err-bg: rgba(191, 97, 106, 0.16);
+
+  /* Syntax highlighting (Nord Polar Night) */
+  --hl-keyword: #81a1c1;
+  --hl-string: #a3be8c;
+  --hl-number: #b48ead;
+  --hl-func: #88c0d0;
+  --hl-comment: #7b88a1;
+  --hl-type: #8fbcbb;
+}
+
+/* Snow Storm — Light Theme */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-canvas: #eceff4;
+  --bg-surface: #f7f9fc;
+  --bg-elevated: #e5e9f0;
+  --bg-hover: #d8dee9;
+
+  --border-subtle: rgba(46, 52, 64, 0.08);
+  --border-strong: rgba(46, 52, 64, 0.16);
+
+  --text-primary: #2e3440;
+  --text-secondary: #3b4252;
+  --text-muted: #5a657a;
+
+  /* Single primary accent (Nord Frost nord10, AA legible on light) */
+  --accent: #5e81ac;
+  --accent-hover: #4c6c94;
+  --accent-soft: rgba(94, 129, 172, 0.12);
+  --accent-contrast: #f7f9fc;
+
+  /* Desaturated light-legible semantics */
+  --status-ok: #477842;
+  --status-ok-bg: rgba(71, 120, 66, 0.12);
+  --status-warn: #946212;
+  --status-warn-bg: rgba(148, 98, 18, 0.12);
+  --status-err: #a8424c;
+  --status-err-bg: rgba(168, 66, 76, 0.12);
+
+  /* Syntax highlighting (Nord Snow Storm) */
+  --hl-keyword: #5e81ac;
+  --hl-string: #4f7a44;
+  --hl-number: #8a5a83;
+  --hl-func: #3c6e85;
+  --hl-comment: #6e7b91;
+  --hl-type: #3f7a7c;
+}
