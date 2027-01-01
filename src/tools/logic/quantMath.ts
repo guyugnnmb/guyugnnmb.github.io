@@ -50,7 +50,12 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+function safeFinite(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
 export function computeRecoveryPct(drawdownPct: number): number {
+  if (!Number.isFinite(drawdownPct)) return 0;
   const clamped = Math.max(0, Math.min(99.5, drawdownPct));
   const d = clamped / 100;
   return (d / (1 - d)) * 100;
@@ -67,14 +72,15 @@ export const DRAWDOWN_BENCHMARKS: DrawdownRow[] = [
 ];
 
 export function simulateQuant(params: QuantParams): QuantResult {
-  const capital = Math.max(100, params.initialCapital);
-  const p = Math.max(0, Math.min(1, params.winRatePct / 100));
+  const capital = Math.max(100, Math.min(1e9, safeFinite(params.initialCapital, 10000)));
+  const p = Math.max(0, Math.min(1, safeFinite(params.winRatePct, 50) / 100));
   const q = 1 - p;
-  const wGross = Math.max(0.0001, params.avgWinPct / 100);
-  const lGross = Math.max(0.0001, params.avgLossPct / 100);
-  const fee = Math.max(0, params.feeRoundTripPct / 100);
-  const pos = Math.max(0.01, Math.min(1, params.positionPct / 100));
-  const trades = Math.max(5, Math.min(400, Math.round(params.trades)));
+  const wGross = Math.max(0.0001, Math.min(5, safeFinite(params.avgWinPct, 2) / 100));
+  const lGross = Math.max(0.0001, Math.min(0.99, safeFinite(params.avgLossPct, 2) / 100));
+  const fee = Math.max(0, Math.min(0.2, safeFinite(params.feeRoundTripPct, 0) / 100));
+  const pos = Math.max(0.01, Math.min(1, safeFinite(params.positionPct, 50) / 100));
+  const trades = Math.max(5, Math.min(400, Math.round(safeFinite(params.trades, 80))));
+  const baseSeed = Math.floor(safeFinite(params.seed, 2026));
 
   const wNet = wGross - fee;
   const lNet = lGross + fee;
@@ -104,7 +110,7 @@ export function simulateQuant(params: QuantParams): QuantResult {
   const pathsCount = 48;
   const paths: number[][] = [];
   for (let k = 0; k < pathsCount; k++) {
-    const rng = mulberry32(params.seed + k * 7919);
+    const rng = mulberry32(baseSeed + k * 7919);
     const series = new Array<number>(trades + 1);
     series[0] = capital;
     for (let t = 1; t <= trades; t++) {

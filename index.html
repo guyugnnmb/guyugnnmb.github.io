@@ -1,19 +1,40 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="default-dark" data-color-scheme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="guyugnnmb — 个人主页、技术笔记与工程小工具工作台" />
+    <meta name="description" content="guyugnnmb — 个人主页、技术笔记与工程工具箱" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>guyugnnmb</title>
     <script>
       (function () {
         try {
+          var modes = {
+            'default-dark': 'dark',
+            'tokyo-night': 'dark',
+            'tokyo-night-storm': 'dark',
+            'catppuccin-mocha': 'dark',
+            'catppuccin-macchiato': 'dark',
+            'nord-dark': 'dark',
+            'rose-pine': 'dark',
+            'gruvbox-dark': 'dark',
+            'default-light': 'light',
+            'catppuccin-latte': 'light',
+            'tokyo-night-day': 'light',
+            'rose-pine-dawn': 'light',
+            'solarized-light': 'light',
+            'everforest-light': 'light'
+          };
           var saved = localStorage.getItem('guyugnnmb-theme');
-          var theme = saved === 'light' || saved === 'dark'
+          if (saved === 'dark') saved = 'default-dark';
+          else if (saved === 'light') saved = 'default-light';
+          var sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+          var themeId = (saved && Object.prototype.hasOwnProperty.call(modes, saved))
             ? saved
-            : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-          document.documentElement.setAttribute('data-theme', theme);
+            : (sysLight ? 'default-light' : 'default-dark');
+          var scheme = modes[themeId] || 'dark';
+          document.documentElement.setAttribute('data-theme', themeId);
+          document.documentElement.setAttribute('data-color-scheme', scheme);
         } catch (e) {}
       })();
     </script>

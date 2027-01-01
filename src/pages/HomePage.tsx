@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -9,6 +9,7 @@ import {
   MapPin,
   Palette,
   Terminal,
+  Timer,
   TrendingUp,
 } from 'lucide-react';
 import { AvatarMark } from '../components/AvatarMark';
@@ -17,40 +18,17 @@ import { PROFILE } from '../data/profile';
 import { PROJECTS } from '../data/projects';
 import { USES_GROUPS } from '../data/uses';
 import { ALL_NOTES } from '../lib/notes';
+import { copyToClipboard } from '../lib/clipboard';
 
 interface HomePageProps {
   onNavigate: (hash: string) => void;
 }
 
-const TOOL_CARDS = [
-  {
-    id: 'oi',
-    title: 'OI / C++ 算力台',
-    desc: '按 n 与时限反推复杂度，估算全局/8MB 栈内存，交互式 32 位掩码与溢出检查。',
-    meta: 'BigInt · 32-bit',
-    icon: Cpu,
-  },
-  {
-    id: 'linux',
-    title: 'Linux 运维速算',
-    desc: 'rwx 与粘滞位 t 可视化生成 chmod 命令，解析 5 段 Cron 表达式并推算未来触发时间。',
-    meta: 'chmod · Cron',
-    icon: Terminal,
-  },
-  {
-    id: 'quant',
-    title: '量化复利沙盒',
-    desc: '模拟胜率、盈亏比、手续费拖累与凯利仓位，直观查看深回撤对应的回本涨幅。',
-    meta: 'Kelly · Drawdown',
-    icon: TrendingUp,
-  },
-  {
-    id: 'nord',
-    title: 'Nord 配色实验室',
-    desc: 'Nord 16 色实时前背景配对、WCAG 2.1 AA/AAA 对比度校验与一键复制色值。',
-    meta: '16 Colors · WCAG',
-    icon: Palette,
-  },
+const SECONDARY_TOOLS = [
+  { id: 'oi', title: 'OI / C++ 算力台', sub: 'BigInt · 32-bit', icon: Cpu },
+  { id: 'linux', title: 'Linux 运维速算', sub: 'chmod · Cron', icon: Terminal },
+  { id: 'quant', title: '量化复利沙盒', sub: 'Kelly · Drawdown', icon: TrendingUp },
+  { id: 'nord', title: 'Nord 配色实验室', sub: '16 Colors · WCAG', icon: Palette },
 ];
 
 function formatBeijingTime(date: Date): string {
@@ -68,119 +46,203 @@ function formatBeijingTime(date: Date): string {
 }
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [clock, setClock] = useState(() => formatBeijingTime(new Date()));
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(formatBeijingTime(new Date())), 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
   const handleCopyEmail = () => {
-    void navigator.clipboard?.writeText(PROFILE.email);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    void copyToClipboard(PROFILE.email).then((ok) => {
+      setCopyStatus(ok ? 'ok' : 'fail');
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1800);
+    });
   };
 
   return (
     <div className="page-stack">
       {/* Hero Profile Surface */}
-      <section className="surface hero-card" aria-label="个人名片">
-        <div className="hero-identity">
-          <div className="avatar-wrap">
-            <AvatarMark size={64} />
-          </div>
-          <div>
-            <div className="hero-title-row">
-              <h1 className="hero-name mono">{PROFILE.handle}</h1>
-              <span className="hero-meta-chip">
-                <MapPin size={13} strokeWidth={1.5} />
-                {PROFILE.tagline}
-              </span>
-              <span className="hero-meta-chip mono num">
-                <Clock size={13} strokeWidth={1.5} />
-                UTC+8 {clock}
-              </span>
+      <section className="surface hero-surface" aria-label="个人名片">
+        <div className="hero-card">
+          <div className="hero-identity">
+            <div className="avatar-wrap">
+              <AvatarMark size={64} />
             </div>
-            <p className="hero-bio">{PROFILE.bio}</p>
+            <div>
+              <div className="hero-title-row">
+                <h1 className="hero-name mono">{PROFILE.handle}</h1>
+                <span className="hero-meta-chip">
+                  <MapPin size={12} strokeWidth={1.5} />
+                  {PROFILE.tagline}
+                </span>
+                <span className="hero-meta-chip mono num">
+                  <Clock size={12} strokeWidth={1.5} />
+                  UTC+8 {clock}
+                </span>
+              </div>
+              <p className="hero-bio">{PROFILE.bio}</p>
+            </div>
+          </div>
+
+          <div className="hero-actions">
+            <a
+              className="btn btn-primary"
+              href={PROFILE.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Github size={15} strokeWidth={1.5} />
+              <span>GitHub</span>
+            </a>
+            <button type="button" className="btn" onClick={handleCopyEmail}>
+              {copyStatus === 'ok' ? <Check size={15} strokeWidth={1.5} /> : <Copy size={15} strokeWidth={1.5} />}
+              <span className="mono">
+                {copyStatus === 'ok' ? '已复制邮箱' : copyStatus === 'fail' ? '请手动复制' : PROFILE.email}
+              </span>
+            </button>
           </div>
         </div>
 
-        <div className="hero-actions">
-          <a
-            className="btn btn-primary"
-            href={PROFILE.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Github size={15} strokeWidth={1.5} />
-            <span>GitHub</span>
-          </a>
-          <button type="button" className="btn" onClick={handleCopyEmail}>
-            {copied ? <Check size={15} strokeWidth={1.5} /> : <Copy size={15} strokeWidth={1.5} />}
-            <span className="mono">{copied ? '已复制邮箱' : PROFILE.email}</span>
-          </button>
+        {/* Technical Stack Strip */}
+        <div className="skill-strip" aria-label="常用技术栈">
+          {PROFILE.skills.map((group) => (
+            <div key={group.group} className="skill-col">
+              <div className="micro-heading" style={{ marginBottom: 0 }}>
+                {group.group}
+              </div>
+              <div className="tag-row">
+                {group.items.map((skill) => (
+                  <span key={skill} className="tag">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* 4 Interactive Workbench Tools */}
-      <section aria-label="在线工具箱入口">
+      {/* Featured Pomodoro Focus Workbench + Compact Legacy Labs */}
+      <section id="section-tools" aria-label="专注与工具入口">
         <div className="section-head">
           <div>
-            <h2 className="section-title">在线工具箱</h2>
-            <p className="section-sub">纯浏览器端运行，零后端依赖，打开即算</p>
+            <h2 className="section-title">专注与工具</h2>
+            <p className="section-sub">主力日常番茄工作台，附带四个本地辅助计算工具</p>
           </div>
           <button
             type="button"
             className="text-link-btn"
             onClick={() => onNavigate('#/tools/oi')}
           >
-            <span>进入工作台</span>
+            <span>辅助工具箱</span>
             <ArrowRight size={14} strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="grid-4">
-          {TOOL_CARDS.map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <button
-                key={tool.id}
-                type="button"
-                className="card card-interactive tool-launch-card"
-                onClick={() => onNavigate(`#/tools/${tool.id}`)}
+        <div className="panel-stack" style={{ gap: 12 }}>
+          <button
+            type="button"
+            className="card card-interactive"
+            onClick={() => onNavigate('#/tomato')}
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flex: '1 1 360px', minWidth: 0 }}>
+              <span
+                className="tool-icon-badge"
+                style={{
+                  width: 40,
+                  height: 40,
+                  background: 'var(--accent-soft)',
+                  color: 'var(--accent)',
+                  flexShrink: 0,
+                }}
               >
-                <div>
-                  <div className="tool-launch-top" style={{ marginBottom: 12 }}>
-                    <span className="tool-icon-badge">
-                      <Icon size={17} strokeWidth={1.5} />
-                    </span>
-                    <span className="tag">{tool.meta}</span>
-                  </div>
-                  <h3 className="card-title">{tool.title}</h3>
-                  <p className="card-desc">{tool.desc}</p>
+                <Timer size={18} strokeWidth={1.5} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+                  <h3 className="card-title" style={{ margin: 0, fontSize: 16 }}>
+                    番茄专注钟
+                  </h3>
+                  <span className="status-pill status-accent">
+                    <span className="status-dot" />
+                    日常主力
+                  </span>
+                  <span className="tag">Timer · Stats · 20 Badges</span>
                 </div>
-                <span className="text-link-btn" style={{ marginTop: 4 }}>
-                  <span>打开</span>
-                  <ArrowRight size={13} strokeWidth={1.5} />
-                </span>
-              </button>
-            );
-          })}
+                <p className="card-desc">
+                  番茄倒计时与自由正计时、任务清单、52 周专注热力图、24 小时时段分布及成就墙，本地持久化并随站点主题实时切换。
+                </p>
+              </div>
+            </div>
+
+            <span className="btn btn-primary btn-sm">
+              <span>开始专注</span>
+              <ArrowRight size={13} strokeWidth={1.5} />
+            </span>
+          </button>
+
+          <div
+            className="filter-bar"
+            style={{ gap: 8 }}
+            aria-label="辅助计算工具快捷入口"
+          >
+            <span className="field-label" style={{ marginRight: 4 }}>
+              辅助工具
+            </span>
+            {SECONDARY_TOOLS.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  className="btn btn-sm"
+                  style={{
+                    background: 'var(--bg-surface)',
+                    boxShadow: 'var(--surface-ring)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  onClick={() => onNavigate(`#/tools/${tool.id}`)}
+                  title={`${tool.title} (${tool.sub})`}
+                >
+                  <Icon size={13} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                  <span>{tool.title}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* Now & Uses — Two Symmetrical Equal-Width Columns */}
-      <section className="grid-2" aria-label="当前动态与装备清单">
-        <div className="surface">
+      <section className="grid-2" aria-label="近期主线与开发环境">
+        <div id="section-now" className="surface">
           <div className="section-head">
             <div>
-              <h2 className="section-title">Now · 最近在折腾</h2>
-              <p className="section-sub">更新于 <span className="mono num">{NOW_META.updatedAt}</span></p>
+              <h2 className="section-title">Now · 近期主线</h2>
+              <p className="section-sub">
+                更新于 <span className="mono num">{NOW_META.updatedAt}</span>
+              </p>
             </div>
             <span className="status-pill status-accent">
               <span className="status-dot" />
-              活跃中
+              进行中
             </span>
           </div>
 
@@ -197,11 +259,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </div>
 
-        <div className="surface">
+        <div id="section-uses" className="surface">
           <div className="section-head">
             <div>
-              <h2 className="section-title">Uses · 桌面与工具链</h2>
-              <p className="section-sub">日常主力开发环境与 Nord 配色收口</p>
+              <h2 className="section-title">Uses · 开发环境</h2>
+              <p className="section-sub">主力硬件、平铺窗口与终端工具链</p>
             </div>
             <button
               type="button"
@@ -213,18 +275,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </button>
           </div>
 
-          <div className="list-stack">
+          <div className="list-stack list-stack-md">
             {USES_GROUPS.map((group) => (
-              <div key={group.title} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                  }}
-                >
+              <div key={group.title} className="list-stack">
+                <div className="micro-heading" style={{ marginBottom: 0 }}>
                   {group.title}
                 </div>
                 {group.items.map((item) => (
@@ -243,12 +297,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
       </section>
 
       {/* Featured Projects & Latest Notes */}
-      <section className="grid-2" aria-label="项目与笔记精选">
+      <section id="section-featured" className="grid-2" aria-label="精选项目与笔记">
         <div className="surface">
           <div className="section-head">
             <div>
-              <h2 className="section-title">折腾项目</h2>
-              <p className="section-sub">共收录 <span className="num">{PROJECTS.length}</span> 个真实仓库与实验</p>
+              <h2 className="section-title">精选项目</h2>
+              <p className="section-sub">
+                收录 <span className="num">{PROJECTS.length}</span> 个真实仓库与实验
+              </p>
             </div>
             <button
               type="button"
@@ -265,7 +321,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 key={proj.id}
                 type="button"
                 className="list-row card-interactive"
-                style={{ border: '1px solid transparent' }}
                 onClick={() => onNavigate('#/projects')}
               >
                 <div className="list-row-head">
@@ -281,8 +336,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="surface">
           <div className="section-head">
             <div>
-              <h2 className="section-title">近期笔记</h2>
-              <p className="section-sub">Markdown 直接驱动，脱敏整理的实操复盘</p>
+              <h2 className="section-title">技术笔记</h2>
+              <p className="section-sub">
+                共 <span className="num">{ALL_NOTES.length}</span> 篇实操复盘
+              </p>
             </div>
             <button
               type="button"
@@ -299,7 +356,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 key={note.slug}
                 type="button"
                 className="list-row card-interactive"
-                style={{ border: '1px solid transparent' }}
                 onClick={() => onNavigate(`#/notes/${note.slug}`)}
               >
                 <div className="list-row-head">

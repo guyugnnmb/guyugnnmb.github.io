@@ -51,6 +51,23 @@ describe('OI / C++ calculator engine', () => {
     const r = parseBigIntExpression('10 / 0');
     expect(r.ok).toBe(false);
   });
+
+  it('handles extreme NaN/Infinity/negative inputs without leaking NaN or freezing', () => {
+    const evals = evaluateComplexities(Number.NaN, -100, Number.POSITIVE_INFINITY);
+    for (const row of evals) {
+      expect(row.opsFormatted).not.toContain('NaN');
+    }
+
+    const mem = estimateArrayMemory(Number.NaN, Number.POSITIVE_INFINITY, 'long_long', 0, -4);
+    expect(Number.isFinite(mem.mb)).toBe(true);
+    expect(Number.isFinite(mem.limitRatio)).toBe(true);
+    expect(mem.advice).not.toContain('NaN');
+
+    const hugeShift = parseBigIntExpression('1 << 128 << 128 << 128 << 128 << 128');
+    expect(hugeShift.ok).toBe(false);
+    const overlong = parseBigIntExpression('1+'.repeat(200) + '1');
+    expect(overlong.ok).toBe(false);
+  });
 });
 
 describe('Linux Ops chmod & Cron engine', () => {
@@ -92,10 +109,19 @@ describe('Linux Ops chmod & Cron engine', () => {
     expect(runs[1].getDay()).toBe(1);
   });
 
-  it('supports Sunday as 7 and @daily macro', () => {
+  it('supports Sunday as 7, fixes 7-7 range, quotes spaced paths, and rejects overlong cron', () => {
     expect(parseCron('0 9 * * 7').dow.values.has(0)).toBe(true);
+    const sunRange = parseCron('0 9 * * 7-7');
+    expect(sunRange.valid).toBe(true);
+    expect([...sunRange.dow.values]).toEqual([0]);
+
     expect(parseCron('@daily').normalized).toBe('0 0 * * *');
     expect(parseCron('bad cron').valid).toBe(false);
+    expect(parseCron('* '.repeat(120)).valid).toBe(false);
+
+    const mode = parseOctalMode('755', false)!;
+    expect(formatChmod(mode, 'my deploy script.sh').command).toBe("chmod 755 'my deploy script.sh'");
+    expect(formatChmod(mode, '   ').command).toBe('chmod 755 file');
   });
 });
 
@@ -123,6 +149,27 @@ describe('Quant compounding & drawdown engine', () => {
     expect(res.kellyFullPct).toBeGreaterThan(0);
     expect(res.kellyHalfPct).toBeCloseTo(res.kellyFullPct / 2, 4);
   });
+
+  it('guards against NaN/Infinity/zero inputs without RangeError or NaN leakage', () => {
+    expect(computeRecoveryPct(Number.NaN)).toBe(0);
+    expect(computeRecoveryPct(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(computeRecoveryPct(-20)).toBe(0);
+
+    const res = simulateQuant({
+      initialCapital: Number.NaN,
+      winRatePct: Number.POSITIVE_INFINITY,
+      avgWinPct: Number.NaN,
+      avgLossPct: -5,
+      feeRoundTripPct: Number.NaN,
+      positionPct: 0,
+      trades: Number.NaN,
+      seed: Number.NaN,
+    });
+    expect(res.curve.length).toBeGreaterThan(5);
+    expect(Number.isFinite(res.expectancyNetPct)).toBe(true);
+    expect(Number.isFinite(res.finalExpectedNet)).toBe(true);
+    expect(Number.isFinite(res.simMaxDrawdownPct)).toBe(true);
+  });
 });
 
 describe('Nord color & WCAG contrast engine', () => {
@@ -149,9 +196,14 @@ describe('Nord color & WCAG contrast engine', () => {
     expect(nordAccent.aaNormal).toBe(true);
   });
 
-  it('ranks foregrounds descending by contrast ratio', () => {
+  it('ranks foregrounds descending by contrast ratio and handles malformed hex safely', () => {
     const ranked = rankNordForegrounds('#2E3440');
     expect(ranked[0].id).toBe('nord6');
     expect(ranked[0].contrast.ratio).toBeGreaterThan(ranked[1].contrast.ratio);
+
+    const invalid = evaluateWcagContrast('', '#12');
+    expect(invalid.valid).toBe(false);
+    expect(invalid.ratio).toBe(0);
+    expect(invalid.grade).toBe('Fail');
   });
 });

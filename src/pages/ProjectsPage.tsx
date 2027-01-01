@@ -25,15 +25,12 @@ export function ProjectsPage() {
   }, [activeCat]);
 
   return (
-    <div className="page-stack">
-      <div className="section-head" style={{ marginBottom: 0 }}>
+    <div className="page-stack page-stack-compact">
+      <div className="section-head section-head-tight">
         <div>
-          <h1 className="hero-name" style={{ fontSize: 22, marginBottom: 6 }}>
-            折腾项目墙
-          </h1>
+          <h1 className="page-title">项目</h1>
           <p className="section-sub">
-            从本地真实仓库与实验里挑出的 <span className="num">{PROJECTS.length}</span> 个项目，修改{' '}
-            <code className="mono">src/data/projects.ts</code> 即可增删。
+            收录 <span className="num">{PROJECTS.length}</span> 个仓库与本地工程实验，按方向筛选
           </p>
         </div>
       </div>
@@ -55,13 +52,9 @@ export function ProjectsPage() {
 
       <div className="grid-2">
         {visible.map((proj) => (
-          <article
-            key={proj.id}
-            className="card"
-            style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
-          >
-            <div>
-              <div className="field-row" style={{ marginBottom: 8 }}>
+          <article key={proj.id} className="card project-card">
+            <div className="panel-stack" style={{ gap: 8 }}>
+              <div className="field-row">
                 <span className="tag">{proj.category}</span>
                 <span className={`status-pill ${statusClass(proj.status)}`}>
                   <span className="status-dot" />
@@ -69,34 +62,24 @@ export function ProjectsPage() {
                 </span>
               </div>
 
-              <h2 className="card-title" style={{ fontSize: 17 }}>
-                {proj.name}
-              </h2>
-              <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'var(--accent)' }}>
-                {proj.subtitle}
-              </p>
-              <p className="card-desc" style={{ color: 'var(--text-secondary)', marginBottom: 14 }}>
-                {proj.summary}
-              </p>
+              <div>
+                <h2 className="card-title" style={{ fontSize: 16 }}>
+                  {proj.name}
+                </h2>
+                <p className="project-subtitle">{proj.subtitle}</p>
+                <p className="card-desc" style={{ color: 'var(--text-secondary)' }}>
+                  {proj.summary}
+                </p>
+              </div>
 
-              <ul
-                style={{
-                  margin: '0 0 14px',
-                  paddingLeft: 18,
-                  color: 'var(--text-muted)',
-                  fontSize: 13,
-                  lineHeight: 1.65,
-                }}
-              >
+              <ul className="project-highlights">
                 {proj.highlights.map((h) => (
-                  <li key={h} style={{ marginBottom: 4 }}>
-                    {h}
-                  </li>
+                  <li key={h}>{h}</li>
                 ))}
               </ul>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="panel-stack" style={{ gap: 8 }}>
               <div className="tag-row">
                 {proj.stack.map((tech) => (
                   <span key={tech} className="tag">
@@ -111,21 +94,13 @@ export function ProjectsPage() {
                   target="_blank"
                   rel="noreferrer"
                   className="text-link-btn mono"
-                  style={{ fontSize: 12.5 }}
+                  style={{ fontSize: 12 }}
                 >
                   <span>{proj.repoUrl.replace('https://', '')}</span>
                   <ExternalLink size={13} strokeWidth={1.5} />
                 </a>
               ) : proj.note ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    fontSize: 12,
-                    color: 'var(--text-muted)',
-                  }}
-                >
+                <div className="project-meta-note">
                   <Info size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />
                   <span>{proj.note}</span>
                 </div>

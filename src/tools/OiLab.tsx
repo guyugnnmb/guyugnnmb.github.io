@@ -38,19 +38,22 @@ function verdictMeta(v: Verdict): { text: string; cls: string } {
   return { text: 'TLE', cls: 'status-err' };
 }
 
+function clampIntInput(raw: string, min: number, max: number, fallback: number): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
 export function OiLab() {
-  // 1. Complexity Estimator
   const [nVal, setNVal] = useState(100000);
   const [timeMs, setTimeMs] = useState(1000);
   const [opsPerSec, setOpsPerSec] = useState(1e8);
 
-  // 2. Memory & Stack Estimator
   const [dim1, setDim1] = useState(100000005);
   const [dim2, setDim2] = useState(1);
   const [cppType, setCppType] = useState<CppDataType>('bool');
   const [memLimitMb, setMemLimitMb] = useState(256);
 
-  // 3. Bitwise & Overflow Lab
   const [expr, setExpr] = useState('1 << 31');
 
   const complexities = useMemo(
@@ -79,19 +82,26 @@ export function OiLab() {
         ? 'status-warn'
         : 'status-ok';
 
+  const memFillColor =
+    memEst.globalVerdict === 'mle'
+      ? 'var(--status-err)'
+      : memEst.globalVerdict === 'warn'
+        ? 'var(--status-warn)'
+        : 'var(--accent)';
+
   return (
-    <div className="page-stack" style={{ gap: 24 }}>
+    <div className="page-stack page-stack-compact">
       <div className="workbench-grid">
         {/* Complexity Panel */}
-        <section className="surface" aria-label="时间复杂度反推">
-          <div className="section-head">
+        <section className="surface panel-stack" aria-label="时间复杂度反推">
+          <div className="section-head section-head-tight">
             <div>
               <h2 className="section-title">时间复杂度反推</h2>
-              <p className="section-sub">输入数据规模 n 与时限，快速判断能过哪一档算法</p>
+              <p className="section-sub">输入数据规模 n 与时限，判断可行的算法档位</p>
             </div>
           </div>
 
-          <div className="filter-bar" style={{ marginBottom: 14 }}>
+          <div className="filter-bar">
             {N_PRESETS.map((p) => (
               <button
                 key={p.label}
@@ -104,7 +114,7 @@ export function OiLab() {
             ))}
           </div>
 
-          <div className="grid-3" style={{ marginBottom: 16 }}>
+          <div className="grid-3">
             <label className="field">
               <span className="field-label">数据规模 n</span>
               <input
@@ -112,7 +122,7 @@ export function OiLab() {
                 className="input mono num"
                 min={1}
                 value={nVal}
-                onChange={(e) => setNVal(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) => setNVal(clampIntInput(e.target.value, 1, 1e12, 1))}
               />
             </label>
             <label className="field">
@@ -123,7 +133,7 @@ export function OiLab() {
                 min={100}
                 step={500}
                 value={timeMs}
-                onChange={(e) => setTimeMs(Math.max(100, Number(e.target.value) || 1000))}
+                onChange={(e) => setTimeMs(clampIntInput(e.target.value, 100, 600000, 1000))}
               />
             </label>
             <label className="field">
@@ -140,7 +150,7 @@ export function OiLab() {
             </label>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
@@ -158,14 +168,16 @@ export function OiLab() {
                       <td className="mono" style={{ color: 'var(--text-primary)', fontWeight: 500, whiteSpace: 'nowrap' }}>
                         {c.label}
                       </td>
-                      <td className="mono num" style={{ whiteSpace: 'nowrap' }}>{c.opsFormatted}</td>
+                      <td className="mono num" style={{ whiteSpace: 'nowrap' }}>
+                        {c.opsFormatted}
+                      </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <span className={`status-pill ${meta.cls}`}>
                           <span className="status-dot" />
                           {meta.text}
                         </span>
                       </td>
-                      <td style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{c.examples}</td>
+                      <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{c.examples}</td>
                     </tr>
                   );
                 })}
@@ -175,15 +187,15 @@ export function OiLab() {
         </section>
 
         {/* Array Memory & Stack Panel */}
-        <section className="surface" aria-label="数组内存与局部栈检查">
-          <div className="section-head">
+        <section className="surface panel-stack" aria-label="数组内存与局部栈检查">
+          <div className="section-head section-head-tight">
             <div>
               <h2 className="section-title">数组空间与 8MB 局部栈检查</h2>
-              <p className="section-sub">同时核算题目总内存与 macOS 默认 8MB 线程栈上限</p>
+              <p className="section-sub">核算题目内存上限与 macOS 默认 8MB 线程栈风险</p>
             </div>
           </div>
 
-          <div className="filter-bar" style={{ marginBottom: 14 }}>
+          <div className="filter-bar">
             {MEM_PRESETS.map((p) => (
               <button
                 key={p.label}
@@ -200,7 +212,7 @@ export function OiLab() {
             ))}
           </div>
 
-          <div className="grid-2" style={{ marginBottom: 16 }}>
+          <div className="grid-2">
             <label className="field">
               <span className="field-label">第一维长度 N</span>
               <input
@@ -208,7 +220,7 @@ export function OiLab() {
                 className="input mono num"
                 min={1}
                 value={dim1}
-                onChange={(e) => setDim1(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) => setDim1(clampIntInput(e.target.value, 1, 1e9, 1))}
               />
             </label>
             <label className="field">
@@ -218,7 +230,7 @@ export function OiLab() {
                 className="input mono num"
                 min={1}
                 value={dim2}
-                onChange={(e) => setDim2(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) => setDim2(clampIntInput(e.target.value, 1, 1e9, 1))}
               />
             </label>
             <label className="field">
@@ -250,7 +262,7 @@ export function OiLab() {
             </label>
           </div>
 
-          <div className="grid-2" style={{ marginBottom: 16 }}>
+          <div className="grid-2">
             <div className="kpi-tile">
               <div className="kpi-label">占用空间</div>
               <div className="kpi-value num">
@@ -274,43 +286,41 @@ export function OiLab() {
                         : '局部 / 全局均安全'}
                 </span>
               </div>
-              <div className="kpi-sub num">
-                占总限额 {(memEst.limitRatio * 100).toFixed(1)}%
-              </div>
+              <div className="kpi-sub num">占总限额 {(memEst.limitRatio * 100).toFixed(1)}%</div>
             </div>
           </div>
 
-          {/* Clean proportional bar */}
-          <div style={{ marginBottom: 14 }}>
-            <div className="field-row" style={{ marginBottom: 6 }}>
+          {/* Structured SVG capacity bar with 45-degree hatch remainder */}
+          <div>
+            <div className="field-row" style={{ marginBottom: 8 }}>
               <span className="field-label">题目内存占比</span>
               <span className="mono num" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {memEst.mb.toFixed(2)} / {memLimitMb} MB
               </span>
             </div>
-            <div
-              style={{
-                height: 8,
-                borderRadius: 4,
-                background: 'var(--bg-canvas)',
-                overflow: 'hidden',
-              }}
+            <svg
+              width="100%"
+              height="10"
+              viewBox="0 0 400 10"
+              preserveAspectRatio="none"
+              style={{ display: 'block', borderRadius: 5, overflow: 'hidden' }}
+              aria-hidden="true"
             >
-              <div
-                style={{
-                  height: '100%',
-                  width: `${memBarPct}%`,
-                  borderRadius: 4,
-                  background:
-                    memEst.globalVerdict === 'mle'
-                      ? 'var(--status-err)'
-                      : memEst.globalVerdict === 'warn'
-                        ? 'var(--status-warn)'
-                        : 'var(--accent)',
-                  transition: 'width 160ms ease',
-                }}
-              />
-            </div>
+              <defs>
+                <pattern
+                  id="memHatch"
+                  width="8"
+                  height="8"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="var(--text-muted)" strokeWidth="2" strokeOpacity="0.24" />
+                </pattern>
+              </defs>
+              <rect width="400" height="10" rx="5" fill="var(--bg-canvas)" />
+              <rect width="400" height="10" rx="5" fill="url(#memHatch)" />
+              <rect width={memBarPct * 4} height="10" rx="5" fill={memFillColor} />
+            </svg>
           </div>
 
           <div className="list-row" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
@@ -320,17 +330,17 @@ export function OiLab() {
       </div>
 
       {/* Bitwise & Integer Overflow Workbench */}
-      <section className="surface" aria-label="整型溢出与 32 位掩码实验">
-        <div className="section-head">
+      <section className="surface panel-stack" aria-label="整型溢出与 32 位掩码实验">
+        <div className="section-head section-head-tight">
           <div>
             <h2 className="section-title">整型溢出与 32 位掩码实验</h2>
             <p className="section-sub">
-              支持十进制、0x 十六进制、0b 二进制及位运算表达式；点击下方任意位格实时翻转
+              支持十进制、0x 十六进制、0b 二进制与位运算表达式，点击位格可实时翻转
             </p>
           </div>
         </div>
 
-        <div className="filter-bar" style={{ marginBottom: 14 }}>
+        <div className="filter-bar">
           {BIT_PRESETS.map((p) => (
             <button
               key={p.label}
@@ -343,7 +353,7 @@ export function OiLab() {
           ))}
         </div>
 
-        <div className="field" style={{ marginBottom: 16 }}>
+        <div className="field">
           <label className="field-label" htmlFor="oi-bit-expr">
             表达式（支持 + - * / &lt;&lt; &gt;&gt; &amp; | ^ ~ 与括号）
           </label>
@@ -356,11 +366,11 @@ export function OiLab() {
             placeholder="例如: (1LL << 31) - 1 或 100000 * 100000"
           />
           {!bitInfo.valid && (
-            <span style={{ fontSize: 12.5, color: 'var(--status-err)' }}>{bitInfo.error}</span>
+            <span style={{ fontSize: 12, color: 'var(--status-err)' }}>{bitInfo.error}</span>
           )}
         </div>
 
-        <div className="kpi-grid" style={{ marginBottom: 16 }}>
+        <div className="kpi-grid">
           <div className="kpi-tile">
             <div className="kpi-label">数学精确值 (BigInt)</div>
             <div className="kpi-value num" style={{ fontSize: 15, wordBreak: 'break-all' }}>
@@ -368,10 +378,10 @@ export function OiLab() {
             </div>
             <div className="kpi-sub">
               {bitInfo.valid && bitInfo.overflowsInt64
-                ? '已超过 64 位 long long'
+                ? '超过 64 位 long long'
                 : bitInfo.valid && bitInfo.overflowsInt32
                   ? '超过 32 位 int，需用 long long'
-                  : '处于 int32 安全范围内'}
+                  : '处于 int32 安全范围'}
             </div>
           </div>
 
@@ -379,7 +389,7 @@ export function OiLab() {
             <div className="field-row">
               <span className="kpi-label">int32 截断结果</span>
               {bitInfo.valid && bitInfo.overflowsInt32 && (
-                <span className="status-pill status-err" style={{ fontSize: 11 }}>
+                <span className="status-pill status-err" style={{ height: 20, fontSize: 11 }}>
                   溢出
                 </span>
               )}
@@ -387,7 +397,9 @@ export function OiLab() {
             <div className="kpi-value num" style={{ fontSize: 15 }}>
               {bitInfo.valid ? bitInfo.int32Signed.toString() : '--'}
             </div>
-            <div className="kpi-sub mono num">uint32: {bitInfo.valid ? bitInfo.uint32.toString() : '--'}</div>
+            <div className="kpi-sub mono num">
+              uint32: {bitInfo.valid ? bitInfo.uint32.toString() : '--'}
+            </div>
           </div>
 
           <div className="kpi-tile">
@@ -404,7 +416,8 @@ export function OiLab() {
               {bitInfo.popcount32} 个 1
             </div>
             <div className="kpi-sub mono num">
-              lowbit: {bitInfo.lowbit32.toString()} · MSB: {bitInfo.highestBit32 >= 0 ? bitInfo.highestBit32 : '--'}
+              lowbit: {bitInfo.lowbit32.toString()} · MSB:{' '}
+              {bitInfo.highestBit32 >= 0 ? bitInfo.highestBit32 : '--'}
             </div>
           </div>
         </div>

@@ -13,7 +13,7 @@ const QUANT_PRESETS: Array<{ label: string; patch: Partial<QuantParams> }> = [
     patch: { winRatePct: 52, avgWinPct: 4.2, avgLossPct: 2.6, feeRoundTripPct: 0.12, positionPct: 60, trades: 80 },
   },
   {
-    label: '高频换手反面教材',
+    label: '高频换手对照',
     patch: { winRatePct: 51, avgWinPct: 1.6, avgLossPct: 1.5, feeRoundTripPct: 0.25, positionPct: 100, trades: 150 },
   },
   {
@@ -59,13 +59,12 @@ export function QuantLab() {
 
   const result = useMemo(() => simulateQuant(params), [params]);
 
-  // SVG chart coordinate system
   const width = 680;
-  const height = 270;
+  const height = 272;
   const padL = 56;
   const padR = 16;
-  const padT = 18;
-  const padB = 30;
+  const padT = 16;
+  const padB = 32;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
@@ -110,7 +109,10 @@ export function QuantLab() {
     };
   }, [result.curve, params.initialCapital, params.trades, innerH, innerW]);
 
-  const activePoint = hoverIdx !== null ? result.curve[hoverIdx] : result.curve[result.curve.length - 1];
+  const clampedHoverIdx =
+    hoverIdx !== null ? Math.max(0, Math.min(hoverIdx, result.curve.length - 1)) : null;
+  const activePoint =
+    clampedHoverIdx !== null ? result.curve[clampedHoverIdx] : result.curve[result.curve.length - 1];
   const recoveryNeeded = computeRecoveryPct(customDD);
 
   const update = <K extends keyof QuantParams>(k: K, v: QuantParams[K]) => {
@@ -118,18 +120,18 @@ export function QuantLab() {
   };
 
   return (
-    <div className="page-stack" style={{ gap: 24 }}>
+    <div className="page-stack page-stack-compact">
       <div className="workbench-grid-wide">
         {/* Left Controls */}
-        <section className="surface" aria-label="策略参数控制">
-          <div className="section-head" style={{ marginBottom: 14 }}>
+        <section className="surface panel-stack" aria-label="策略参数控制">
+          <div className="section-head section-head-tight">
             <div>
               <h2 className="section-title">策略参数</h2>
-              <p className="section-sub">拖动滑块实时观察期望与手续费拖累</p>
+              <p className="section-sub">调整胜率、仓位与双边费率查看期望变化</p>
             </div>
           </div>
 
-          <div className="filter-bar" style={{ marginBottom: 16 }}>
+          <div className="filter-bar">
             {QUANT_PRESETS.map((p) => (
               <button
                 key={p.label}
@@ -260,8 +262,8 @@ export function QuantLab() {
         </section>
 
         {/* Right Visualization & Metrics */}
-        <section className="surface" aria-label="净值曲线与核心指标">
-          <div className="kpi-grid" style={{ marginBottom: 16 }}>
+        <section className="surface panel-stack" aria-label="净值曲线与核心指标">
+          <div className="kpi-grid">
             <div className="kpi-tile">
               <div className="kpi-label">单笔扣费期望</div>
               <div
@@ -295,41 +297,31 @@ export function QuantLab() {
             </div>
           </div>
 
-          {/* Legend & Hover Readout */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 12,
-              marginBottom: 10,
-              fontSize: 12,
-              color: 'var(--text-muted)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <div className="chart-legend-row">
+            <div className="chart-legend-group">
+              <span className="chart-legend-item">
                 <span className="status-dot" style={{ background: 'var(--accent)' }} />
                 扣费后期望净值
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="chart-legend-item">
                 <span className="status-dot" style={{ background: 'var(--status-ok)' }} />
                 随机样本路径
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="chart-legend-item">
                 <span className="status-dot" style={{ background: 'var(--text-muted)' }} />
-                扣费前理论曲线（虚线）
+                扣费前理论曲线
               </span>
             </div>
 
-            <div className="mono num" style={{ color: 'var(--text-secondary)' }}>
-              第 {activePoint.step} 笔 · 扣费后 {fmtMoney(activePoint.expectedNet)} · 样本 {fmtMoney(activePoint.simNet)}
+            <div className="chart-tooltip mono num">
+              <span>第 {activePoint.step} 笔</span>
+              <span style={{ color: 'var(--accent)' }}>期望 {fmtMoney(activePoint.expectedNet)}</span>
+              <span style={{ color: 'var(--status-ok)' }}>样本 {fmtMoney(activePoint.simNet)}</span>
             </div>
           </div>
 
           {/* Smooth SVG Equity Curve */}
-          <div style={{ width: '100%', overflowX: 'auto' }}>
+          <div className="chart-stage">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               style={{ width: '100%', height: 'auto', display: 'block' }}
@@ -343,12 +335,11 @@ export function QuantLab() {
             >
               <defs>
                 <linearGradient id="quantNetGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
                 </linearGradient>
               </defs>
 
-              {/* Horizontal gridlines */}
               {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                 const y = padT + t * innerH;
                 const val = maxY - t * (maxY - minY);
@@ -376,7 +367,6 @@ export function QuantLab() {
                 );
               })}
 
-              {/* Initial Capital Baseline */}
               <line
                 x1={padL}
                 y1={toY(params.initialCapital)}
@@ -386,29 +376,19 @@ export function QuantLab() {
                 strokeDasharray="4 4"
               />
 
-              {/* P25 - P75 Confidence Band */}
-              <path d={bandPath} fill="var(--accent)" opacity="0.08" />
-
-              {/* Subtle Area Under Net Expected Curve */}
+              <path d={bandPath} fill="var(--accent)" opacity="0.07" />
               <path d={areaPath} fill="url(#quantNetGrad)" />
-
-              {/* Gross Expected Curve (Dashed) */}
               <path
                 d={grossPath}
                 fill="none"
                 stroke="var(--text-muted)"
-                strokeWidth="1.4"
-                strokeDasharray="5 4"
+                strokeWidth="1.25"
+                strokeDasharray="4 4"
               />
+              <path d={netPath} fill="none" stroke="var(--accent)" strokeWidth="2" />
+              <path d={simPath} fill="none" stroke="var(--status-ok)" strokeWidth="1.5" opacity="0.88" />
 
-              {/* Net Expected Curve */}
-              <path d={netPath} fill="none" stroke="var(--accent)" strokeWidth="2.2" />
-
-              {/* Seeded Sample Path */}
-              <path d={simPath} fill="none" stroke="var(--status-ok)" strokeWidth="1.6" opacity="0.9" />
-
-              {/* Crosshair */}
-              {hoverIdx !== null && (
+              {clampedHoverIdx !== null && (
                 <g>
                   <line
                     x1={toX(activePoint.step)}
@@ -421,19 +401,22 @@ export function QuantLab() {
                   <circle
                     cx={toX(activePoint.step)}
                     cy={toY(activePoint.expectedNet)}
-                    r="3.5"
+                    r="4"
                     fill="var(--accent)"
+                    stroke="var(--bg-surface)"
+                    strokeWidth="2"
                   />
                   <circle
                     cx={toX(activePoint.step)}
                     cy={toY(activePoint.simNet)}
-                    r="3.5"
+                    r="4"
                     fill="var(--status-ok)"
+                    stroke="var(--bg-surface)"
+                    strokeWidth="2"
                   />
                 </g>
               )}
 
-              {/* X Axis Labels */}
               {[0, 0.25, 0.5, 0.75, 1].map((t) => {
                 const step = Math.round(t * params.trades);
                 return (
@@ -456,17 +439,17 @@ export function QuantLab() {
       </div>
 
       {/* Drawdown vs Recovery Calculator */}
-      <section className="surface" aria-label="回撤与回本涨幅对照">
-        <div className="section-head">
+      <section className="surface panel-stack" aria-label="回撤与回本涨幅对照">
+        <div className="section-head section-head-tight">
           <div>
             <h2 className="section-title">回撤与回本涨幅换算</h2>
             <p className="section-sub">净值下跌 d 后，需要上涨 d / (1 - d) 才能回到本金线</p>
           </div>
         </div>
 
-        <div className="workbench-grid" style={{ alignItems: 'start' }}>
-          <div>
-            <label className="field" style={{ marginBottom: 16 }}>
+        <div className="workbench-grid">
+          <div className="panel-stack">
+            <label className="field">
               <div className="field-row">
                 <span className="field-label">当前最大回撤幅度</span>
                 <span className="mono num" style={{ fontSize: 15, fontWeight: 600, color: 'var(--status-err)' }}>
@@ -489,38 +472,42 @@ export function QuantLab() {
                 <div className="kpi-value num" style={{ color: 'var(--accent)' }}>
                   +{recoveryNeeded.toFixed(1)}%
                 </div>
-                <div className="kpi-sub">本金剩 {(100 - customDD).toFixed(1)}%</div>
+                <div className="kpi-sub num">本金剩 {(100 - customDD).toFixed(1)}%</div>
               </div>
               <div className="kpi-tile">
                 <div className="kpi-label">每跌 1% 对应回本难度</div>
-                <div className="kpi-value num">{(recoveryNeeded / customDD).toFixed(2)}×</div>
+                <div className="kpi-value num">
+                  {customDD > 0 ? (recoveryNeeded / customDD).toFixed(2) : '1.00'}×
+                </div>
                 <div className="kpi-sub">跌幅越深，回本呈非线性陡增</div>
               </div>
             </div>
           </div>
 
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>回撤幅度</th>
-                <th>需上涨回本</th>
-                <th>参考坐标</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DRAWDOWN_BENCHMARKS.map((row) => (
-                <tr key={row.drawdownPct}>
-                  <td className="mono num" style={{ color: 'var(--status-err)' }}>
-                    -{row.drawdownPct.toFixed(1)}%
-                  </td>
-                  <td className="mono num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                    +{row.recoveryPct.toFixed(1)}%
-                  </td>
-                  <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>{row.note ?? '--'}</td>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>回撤幅度</th>
+                  <th>需上涨回本</th>
+                  <th>参考坐标</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {DRAWDOWN_BENCHMARKS.map((row) => (
+                  <tr key={row.drawdownPct}>
+                    <td className="mono num" style={{ color: 'var(--status-err)' }}>
+                      -{row.drawdownPct.toFixed(1)}%
+                    </td>
+                    <td className="mono num" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                      +{row.recoveryPct.toFixed(1)}%
+                    </td>
+                    <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>{row.note ?? '--'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>

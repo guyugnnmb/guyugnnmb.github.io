@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { copyToClipboard } from '../lib/clipboard';
 import {
   formatChmod,
   getNextCronRuns,
@@ -19,7 +20,7 @@ const CHMOD_PRESETS: Array<{ label: string; octal: string; isDir: boolean; path:
 ];
 
 const CRON_PRESETS = [
-  { label: '工作日 15:10 收盘盯盘', expr: '10 15 * * 1-5' },
+  { label: '工作日 15:10 收盘', expr: '10 15 * * 1-5' },
   { label: '每 5 分钟巡检', expr: '*/5 * * * *' },
   { label: '每周日 03:00 备份', expr: '0 3 * * 0' },
   { label: '每月 1 号 02:30 归档', expr: '30 2 1 * *' },
@@ -48,9 +49,18 @@ export function LinuxOpsLab() {
   const [perms, setPerms] = useState<LinuxPermissions>(() => parseOctalMode('1777', true)!);
   const [octalDraft, setOctalDraft] = useState('1777');
   const [targetPath, setTargetPath] = useState('/tmp');
-  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
 
   const [cronExpr, setCronExpr] = useState('10 15 * * 1-5');
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const octalInvalid = octalDraft.trim().length > 0 && parseOctalMode(octalDraft, perms.isDir) === null;
 
   const chmodOut = useMemo(() => formatChmod(perms, targetPath || 'file'), [perms, targetPath]);
   const cronParsed = useMemo(() => parseCron(cronExpr), [cronExpr]);
@@ -80,27 +90,32 @@ export function LinuxOpsLab() {
   };
 
   const copyCommand = () => {
-    void navigator.clipboard?.writeText(chmodOut.command);
-    setCopiedCmd(true);
-    window.setTimeout(() => setCopiedCmd(false), 1600);
+    void copyToClipboard(chmodOut.command).then((ok) => {
+      setCopyStatus(ok ? 'ok' : 'fail');
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1600);
+    });
   };
 
   const cronParts = cronParsed.valid ? cronParsed.normalized.split(/\s+/) : [];
-  const cronFieldLabels = ['分钟 (0-59)', '小时 (0-23)', '日期 (1-31)', '月份 (1-12)', '星期 (0-7)'];
+  const cronFieldLabels = ['分 (0-59)', '时 (0-23)', '日 (1-31)', '月 (1-12)', '周 (0-7)'];
 
   return (
     <div className="workbench-grid">
       {/* Left: chmod & Special Bits */}
-      <section className="surface" aria-label="chmod 权限与特殊位速算">
-        <div className="section-head">
+      <section className="surface panel-stack" aria-label="chmod 权限与特殊位速算">
+        <div className="section-head section-head-tight">
           <div>
             <h2 className="section-title">chmod 权限与特殊位速算</h2>
-            <p className="section-sub">支持基础 rwx 与 SUID / SGID / 粘滞位 t 双向同步</p>
+            <p className="section-sub">基础 rwx 与 SUID / SGID / 粘滞位 t 双向同步</p>
           </div>
           <span className="tag mono">{chmodOut.lsString}</span>
         </div>
 
-        <div className="filter-bar" style={{ marginBottom: 14 }}>
+        <div className="filter-bar">
           {CHMOD_PRESETS.map((p) => (
             <button
               key={p.label}
@@ -120,7 +135,7 @@ export function LinuxOpsLab() {
           ))}
         </div>
 
-        <div className="grid-3" style={{ marginBottom: 14 }}>
+        <div className="grid-3">
           <label className="field">
             <span className="field-label">八进制权限</span>
             <input
@@ -130,6 +145,9 @@ export function LinuxOpsLab() {
               value={octalDraft}
               onChange={(e) => applyOctalInput(e.target.value)}
             />
+            {octalInvalid && (
+              <span style={{ fontSize: 11, color: 'var(--status-err)' }}>仅支持 3-4 位八进制数 (0-7)</span>
+            )}
           </label>
           <label className="field">
             <span className="field-label">目标路径</span>
@@ -142,19 +160,19 @@ export function LinuxOpsLab() {
           </label>
           <div className="field">
             <span className="field-label">文件类型</span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
                 type="button"
-                className={`btn btn-sm${!perms.isDir ? ' btn-primary' : ''}`}
-                style={{ height: 36 }}
+                className={`btn${!perms.isDir ? ' btn-primary' : ''}`}
+                style={{ padding: '0 8px' }}
                 onClick={() => updatePerms({ ...perms, isDir: false })}
               >
                 文件 -
               </button>
               <button
                 type="button"
-                className={`btn btn-sm${perms.isDir ? ' btn-primary' : ''}`}
-                style={{ height: 36 }}
+                className={`btn${perms.isDir ? ' btn-primary' : ''}`}
+                style={{ padding: '0 8px' }}
                 onClick={() => updatePerms({ ...perms, isDir: true })}
               >
                 目录 d
@@ -163,7 +181,7 @@ export function LinuxOpsLab() {
           </div>
         </div>
 
-        <div className="perm-grid" style={{ marginBottom: 12 }}>
+        <div className="perm-grid">
           {(
             [
               { key: 'owner', label: '所有者 (u)' },
@@ -172,7 +190,7 @@ export function LinuxOpsLab() {
             ] as const
           ).map((col) => (
             <div key={col.key} className="perm-col">
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
                 {col.label}
               </div>
               {(
@@ -199,7 +217,7 @@ export function LinuxOpsLab() {
           ))}
         </div>
 
-        <div className="perm-grid" style={{ marginBottom: 16 }}>
+        <div className="perm-grid">
           {(
             [
               { key: 'setuid', label: 'SUID (4 · s)' },
@@ -219,33 +237,23 @@ export function LinuxOpsLab() {
           ))}
         </div>
 
-        <div className="cmd-box" style={{ marginBottom: 10 }}>
+        <div className="cmd-box">
           <span>{chmodOut.command}</span>
           <button type="button" className="btn btn-sm" onClick={copyCommand}>
-            {copiedCmd ? <Check size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
-            <span>{copiedCmd ? '已复制' : '复制'}</span>
+            {copyStatus === 'ok' ? <Check size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
+            <span>{copyStatus === 'ok' ? '已复制' : copyStatus === 'fail' ? '复制失败' : '复制'}</span>
           </button>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 8,
-            fontSize: 12.5,
-            color: 'var(--text-muted)',
-            marginBottom: chmodOut.notes.length ? 12 : 0,
-          }}
-        >
+        <div className="field-row" style={{ flexWrap: 'wrap', fontSize: 12, color: 'var(--text-muted)' }}>
           <span className="mono">符号写法: chmod {chmodOut.symbolicArgs}</span>
           <span className="mono num">4 位八进制: {chmodOut.octal4}</span>
         </div>
 
         {chmodOut.notes.length > 0 && (
-          <div className="list-stack" style={{ gap: 8 }}>
+          <div className="list-stack">
             {chmodOut.notes.map((n) => (
-              <div key={n} className="list-row" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+              <div key={n} className="list-row" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 {n}
               </div>
             ))}
@@ -254,15 +262,15 @@ export function LinuxOpsLab() {
       </section>
 
       {/* Right: 5-Field Cron Expression Parser */}
-      <section className="surface" aria-label="Cron 表达式解析与触发时间">
-        <div className="section-head">
+      <section className="surface panel-stack" aria-label="Cron 表达式解析与触发时间">
+        <div className="section-head section-head-tight">
           <div>
             <h2 className="section-title">Cron 表达式解析与触发推算</h2>
             <p className="section-sub">标准 Linux 5 段语法（分 时 日 月 周），支持步长与宏</p>
           </div>
         </div>
 
-        <div className="filter-bar" style={{ marginBottom: 14 }}>
+        <div className="filter-bar">
           {CRON_PRESETS.map((p) => (
             <button
               key={p.label}
@@ -275,7 +283,7 @@ export function LinuxOpsLab() {
           ))}
         </div>
 
-        <div className="field" style={{ marginBottom: 14 }}>
+        <div className="field">
           <label className="field-label" htmlFor="cron-expr-input">
             Cron 表达式
           </label>
@@ -295,7 +303,7 @@ export function LinuxOpsLab() {
           </div>
         ) : (
           <>
-            <div className="list-row" style={{ marginBottom: 14 }}>
+            <div className="list-row">
               <div className="list-row-meta">语义翻译</div>
               <div className="list-row-title" style={{ color: 'var(--accent)' }}>
                 {cronParsed.summary}
@@ -306,13 +314,12 @@ export function LinuxOpsLab() {
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-                gap: 6,
-                marginBottom: 16,
+                gap: 8,
               }}
             >
               {cronFieldLabels.map((lbl, idx) => (
-                <div key={lbl} className="kpi-tile" style={{ padding: '8px 10px', textAlign: 'center' }}>
-                  <div className="mono num" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
+                <div key={lbl} className="kpi-tile" style={{ padding: '8px 6px', textAlign: 'center' }}>
+                  <div className="mono num" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
                     {cronParts[idx]}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{lbl}</div>
@@ -326,33 +333,35 @@ export function LinuxOpsLab() {
               </div>
               {nextRuns.length === 0 ? (
                 <div className="list-row" style={{ fontSize: 13, color: 'var(--status-warn)' }}>
-                  未来 5 年内没有可触发的日期（请检查月/日组合是否合法，如 2 月 30 日）。
+                  未来 5 年内没有可触发的日期，请检查月与日组合是否有效。
                 </div>
               ) : (
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>触发时间</th>
-                      <th>距现在</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {nextRuns.map((d, i) => (
-                      <tr key={d.getTime()}>
-                        <td className="mono num" style={{ color: 'var(--text-muted)' }}>
-                          0{i + 1}
-                        </td>
-                        <td className="mono num" style={{ color: 'var(--text-primary)' }}>
-                          {formatDateTime(d)}
-                        </td>
-                        <td className="num" style={{ color: 'var(--text-muted)' }}>
-                          {formatRelative(d, nowSnapshot)}
-                        </td>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>触发时间</th>
+                        <th>距现在</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {nextRuns.map((d, i) => (
+                        <tr key={d.getTime()}>
+                          <td className="mono num" style={{ color: 'var(--text-muted)' }}>
+                            0{i + 1}
+                          </td>
+                          <td className="mono num" style={{ color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                            {formatDateTime(d)}
+                          </td>
+                          <td className="num" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {formatRelative(d, nowSnapshot)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </>

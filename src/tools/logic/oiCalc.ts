@@ -69,12 +69,18 @@ export const INT64_MAX = 9223372036854775807n;
 export const INT64_MIN = -9223372036854775808n;
 
 export function formatOps(ops: number): string {
+  if (Number.isNaN(ops) || ops < 0) return '0';
   if (!Number.isFinite(ops) || ops > 1e18) return '> 10^18';
   if (ops < 1000) return String(Math.round(ops));
   if (ops < 1e6) return `${(ops / 1e3).toFixed(ops < 1e4 ? 2 : 1)} × 10^3`;
   const exp = Math.floor(Math.log10(ops));
   const mantissa = ops / 10 ** exp;
   return `${mantissa.toFixed(2)} × 10^${exp}`;
+}
+
+function safePositiveNum(value: number, fallback: number, max: number): number {
+  if (!Number.isFinite(value) || value <= 0) return fallback;
+  return Math.min(max, value);
 }
 
 function factorialApprox(n: number): number {
@@ -90,8 +96,10 @@ export function evaluateComplexities(
   timeLimitMs = 1000,
   opsPerSec = 1e8,
 ): ComplexityEval[] {
-  const safeN = Math.max(1, Math.floor(n));
-  const budget = Math.max(1, (timeLimitMs / 1000) * opsPerSec);
+  const safeN = Math.max(1, Math.floor(safePositiveNum(n, 1, 1e12)));
+  const safeTimeMs = safePositiveNum(timeLimitMs, 1000, 1e7);
+  const safeOpsPerSec = safePositiveNum(opsPerSec, 1e8, 1e12);
+  const budget = Math.max(1, (safeTimeMs / 1000) * safeOpsPerSec);
   const log2n = Math.max(1, Math.log2(safeN));
 
   const defs: Array<{ id: string; label: string; calc: () => number; examples: string }> = [
@@ -133,27 +141,31 @@ export function estimateArrayMemory(
   stackLimitMb = 8,
 ): MemoryEstimate {
   const spec = CPP_TYPES.find((t) => t.id === typeId) ?? CPP_TYPES[1];
-  const d1 = Math.max(1, Math.floor(dim1));
-  const d2 = Math.max(1, Math.floor(dim2));
-  const totalElements = d1 * d2;
+  const d1 = Math.max(1, Math.floor(safePositiveNum(dim1, 1, 1e9)));
+  const d2 = Math.max(1, Math.floor(safePositiveNum(dim2, 1, 1e9)));
+  const safeMemLimit = safePositiveNum(memoryLimitMb, 256, 1e6);
+  const safeStackLimit = safePositiveNum(stackLimitMb, 8, 1e5);
+
+  const rawElements = d1 * d2;
+  const totalElements = Number.isFinite(rawElements) ? Math.min(rawElements, 1e15) : 1e15;
   const bytes = totalElements * spec.bytes;
   const kb = bytes / 1024;
   const mb = bytes / (1024 * 1024);
-  const limitRatio = memoryLimitMb > 0 ? mb / memoryLimitMb : 1;
+  const limitRatio = mb / safeMemLimit;
 
   let globalVerdict: MemoryEstimate['globalVerdict'] = 'safe';
-  if (mb > memoryLimitMb * 0.92) globalVerdict = 'mle';
-  else if (mb > memoryLimitMb * 0.65) globalVerdict = 'warn';
+  if (mb > safeMemLimit * 0.92) globalVerdict = 'mle';
+  else if (mb > safeMemLimit * 0.65) globalVerdict = 'warn';
 
   let localStackVerdict: MemoryEstimate['localStackVerdict'] = 'safe';
-  if (mb >= stackLimitMb * 0.85) localStackVerdict = 'overflow';
-  else if (mb >= stackLimitMb * 0.4) localStackVerdict = 'warn';
+  if (mb >= safeStackLimit * 0.85) localStackVerdict = 'overflow';
+  else if (mb >= safeStackLimit * 0.4) localStackVerdict = 'warn';
 
   let advice = '全局区与函数局部区均可安全分配。';
   if (globalVerdict === 'mle') {
-    advice = `超过 ${memoryLimitMb} MB 题目上限，需滚动数组降维、改用 int/bool 或压缩状态。`;
+    advice = `超过 ${safeMemLimit} MB 题目上限，需滚动数组降维、改用 int/bool 或压缩状态。`;
   } else if (localStackVerdict === 'overflow') {
-    advice = `约 ${mb.toFixed(2)} MB，超过 macOS 默认 ${stackLimitMb} MB 栈上限——必须声明为全局变量或改用 vector，放 main 里会直接段错误。`;
+    advice = `约 ${mb.toFixed(2)} MB，超过 macOS 默认 ${safeStackLimit} MB 栈上限——必须声明为全局变量或改用 vector，放 main 里会直接段错误。`;
   } else if (localStackVerdict === 'warn') {
     advice = '体积接近局部栈警戒线，建议放到全局区或使用 std::vector。';
   }
@@ -194,9 +206,19 @@ function parseSingleAtom(raw: string): bigint | null {
  * decimals, hex (0x...), binary (0b...), shifts (1 << 31),
  * arithmetic (+, -, *, /), parentheses, and bitwise (&, |, ^).
  */
+const MAX_BIGINT_ABS = 1n << 512n;
+
+function assertSafeMagnitude(v: bigint): bigint {
+  if (v > MAX_BIGINT_ABS || v < -MAX_BIGINT_ABS) {
+    throw new Error('中间结果超出 512 位安全范围');
+  }
+  return v;
+}
+
 export function parseBigIntExpression(input: string): { ok: true; value: bigint } | { ok: false; error: string } {
   const src = input.trim();
   if (!src) return { ok: false, error: '请输入整数或表达式' };
+  if (src.length > 256) return { ok: false, error: '表达式过长（上限 256 字符）' };
 
   const tokens: string[] = [];
   const regex = /\s*(<<|>>|[()+\-*/&|^~]|0x[0-9a-fA-F_]+[uUlL]*|0b[01_]+[uUlL]*|\d[\d_]*[uUlL]*)\s*/y;
@@ -250,7 +272,7 @@ export function parseBigIntExpression(input: string): { ok: true; value: bigint 
       if (right < 0n || right > 128n) {
         throw new Error('位移位数请控制在 0 到 128 之间');
       }
-      left = op === '<<' ? left << right : left >> right;
+      left = assertSafeMagnitude(op === '<<' ? left << right : left >> right);
     }
     return left;
   }
@@ -274,7 +296,7 @@ export function parseBigIntExpression(input: string): { ok: true; value: bigint 
         if (right === 0n) throw new Error('除数不能为 0');
         left = left / right;
       } else {
-        left = left * right;
+        left = assertSafeMagnitude(left * right);
       }
     }
     return left;

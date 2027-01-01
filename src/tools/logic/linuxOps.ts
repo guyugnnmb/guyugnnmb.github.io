@@ -70,7 +70,11 @@ export function formatChmod(perms: LinuxPermissions, targetPath = '/path/to/file
   const symbolicArgs = parts.join(',');
 
   const octalForCmd = special === 0 ? octal3 : octal4;
-  const command = `chmod ${octalForCmd} ${targetPath}`;
+  const trimmedPath = targetPath.trim() || 'file';
+  const safePath = /\s/.test(trimmedPath)
+    ? `'${trimmedPath.replace(/'/g, "'\\''")}'`
+    : trimmedPath;
+  const command = `chmod ${octalForCmd} ${safePath}`;
 
   const notes: string[] = [];
   if (perms.sticky) {
@@ -210,11 +214,16 @@ function parseCronField(
       const a = resolveNum(bounds[0]);
       const b = resolveNum(bounds[1]);
       if (a === null || b === null) return { ok: false, error: `数值越界 "${rangeExpr}"` };
-      const normA = wrapSevenToZero && a === 7 ? 0 : a;
-      const normB = wrapSevenToZero && b === 7 ? 7 : b;
-      if (normA > normB) return { ok: false, error: `区间起点大于终点 "${rangeExpr}"` };
-      start = normA;
-      end = normB;
+      if (wrapSevenToZero && a === 7 && b === 7) {
+        start = 0;
+        end = 0;
+      } else {
+        const normA = wrapSevenToZero && a === 7 ? 0 : a;
+        const normB = wrapSevenToZero && b === 7 ? 7 : b;
+        if (normA > normB) return { ok: false, error: `区间起点大于终点 "${rangeExpr}"` };
+        start = normA;
+        end = normB;
+      }
     } else {
       const single = resolveNum(rangeExpr);
       if (single === null) return { ok: false, error: `非法值 "${rangeExpr}"` };
@@ -284,6 +293,9 @@ export function parseCron(expr: string): CronParseResult {
   const trimmed = expr.trim();
   if (!trimmed) {
     return { valid: false, error: '请输入 5 段 Cron 表达式', normalized: '', summary: '', minute: empty, hour: empty, dom: empty, month: empty, dow: empty };
+  }
+  if (trimmed.length > 200) {
+    return { valid: false, error: 'Cron 表达式过长（上限 200 字符）', normalized: '', summary: '', minute: empty, hour: empty, dom: empty, month: empty, dow: empty };
   }
 
   const expanded = MACROS[trimmed.toLowerCase()] ?? trimmed;

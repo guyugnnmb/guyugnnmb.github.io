@@ -28,20 +28,22 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
     const note = getNoteBySlug(slug);
     if (!note) {
       return (
-        <div className="surface">
-          <p style={{ margin: '0 0 12px', color: 'var(--text-secondary)' }}>
+        <div className="surface panel-stack">
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
             未找到对应笔记：<code className="mono">{slug}</code>
           </p>
-          <button type="button" className="btn" onClick={() => onNavigate('#/notes')}>
-            <ArrowLeft size={15} strokeWidth={1.5} />
-            <span>返回笔记列表</span>
-          </button>
+          <div>
+            <button type="button" className="btn btn-sm" onClick={() => onNavigate('#/notes')}>
+              <ArrowLeft size={14} strokeWidth={1.5} />
+              <span>返回笔记列表</span>
+            </button>
+          </div>
         </div>
       );
     }
 
     return (
-      <div className="page-stack" style={{ gap: 20 }}>
+      <div className="page-stack page-stack-compact">
         <div>
           <button type="button" className="btn btn-sm" onClick={() => onNavigate('#/notes')}>
             <ArrowLeft size={14} strokeWidth={1.5} />
@@ -49,9 +51,9 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
           </button>
         </div>
 
-        <article className="surface" style={{ padding: '28px 32px' }}>
-          <div style={{ maxWidth: 760, margin: '0 auto' }}>
-            <div className="tag-row" style={{ marginBottom: 12 }}>
+        <article className="surface note-article">
+          <div className="note-article-inner">
+            <div className="tag-row" style={{ marginBottom: 16 }}>
               {note.tags.map((t) => (
                 <span key={t} className="tag">
                   {t}
@@ -59,27 +61,16 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
               ))}
             </div>
 
-            <h1 className="hero-name" style={{ fontSize: 24, marginBottom: 10 }}>
+            <h1 className="hero-name" style={{ marginBottom: 16 }}>
               {note.title}
             </h1>
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 16,
-                fontSize: 13,
-                color: 'var(--text-muted)',
-                paddingBottom: 20,
-                marginBottom: 24,
-                borderBottom: '1px solid var(--border-subtle)',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }} className="mono num">
+            <div className="note-meta-bar">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="mono num">
                 <Calendar size={14} strokeWidth={1.5} />
                 {note.date}
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }} className="num">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="num">
                 <Clock size={14} strokeWidth={1.5} />
                 约 {note.readingMinutes} 分钟阅读
               </span>
@@ -93,14 +84,10 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack page-stack-compact">
       <div>
-        <h1 className="hero-name" style={{ fontSize: 22, marginBottom: 6 }}>
-          技术笔记
-        </h1>
-        <p className="section-sub">
-          往 <code className="mono">src/content/notes/</code> 放入 <code className="mono">.md</code> 文件即可自动收录与高亮渲染。
-        </p>
+        <h1 className="page-title">技术笔记</h1>
+        <p className="section-sub">算法边界、系统运维与量化实验的实操复盘</p>
       </div>
 
       <div className="filter-bar">
@@ -116,7 +103,7 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
         ))}
       </div>
 
-      <div className="list-stack" style={{ gap: 12 }}>
+      <div className="list-stack list-stack-md">
         {filteredNotes.map((note) => (
           <button
             key={note.slug}
@@ -136,7 +123,7 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
                 {note.date} · {note.readingMinutes} min
               </span>
             </div>
-            <h2 className="card-title" style={{ fontSize: 17 }}>
+            <h2 className="card-title" style={{ fontSize: 16 }}>
               {note.title}
             </h2>
             <p className="card-desc">{note.summary}</p>

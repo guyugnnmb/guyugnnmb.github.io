@@ -1,4 +1,4 @@
-import { Cpu, Palette, Terminal, TrendingUp } from 'lucide-react';
+import { Cpu, Gamepad2, Palette, Terminal, TrendingUp } from 'lucide-react';
 import { LinuxOpsLab } from '../tools/LinuxOpsLab';
 import { NordLab } from '../tools/NordLab';
 import { OiLab } from '../tools/OiLab';
@@ -9,6 +9,7 @@ export type ToolId = 'oi' | 'linux' | 'quant' | 'nord';
 interface ToolsPageProps {
   activeTool: ToolId;
   onSelectTool: (id: ToolId) => void;
+  onOpenTetris?: () => void;
 }
 
 const TOOL_TABS: Array<{ id: ToolId; title: string; sub: string; icon: typeof Cpu }> = [
@@ -18,16 +19,26 @@ const TOOL_TABS: Array<{ id: ToolId; title: string; sub: string; icon: typeof Cp
   { id: 'nord', title: 'Nord 配色实验室', sub: '16 色板 · WCAG 对比度', icon: Palette },
 ];
 
-export function ToolsPage({ activeTool, onSelectTool }: ToolsPageProps) {
+export function ToolsPage({ activeTool, onSelectTool, onOpenTetris }: ToolsPageProps) {
   return (
-    <div className="page-stack" style={{ gap: 24 }}>
-      <div>
-        <h1 className="hero-name" style={{ fontSize: 22, marginBottom: 6 }}>
-          工程工具箱
-        </h1>
-        <p className="section-sub">
-          所有计算均在本地浏览器实时执行，核心算法全部覆盖单元测试。
-        </p>
+    <div className="page-stack page-stack-compact">
+      <div className="section-head section-head-tight">
+        <div>
+          <h1 className="page-title">辅助工具箱</h1>
+          <p className="section-sub">四个本地辅助计算工具，全部在浏览器端即时执行</p>
+        </div>
+
+        {onOpenTetris && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onOpenTetris}
+            aria-label="打开极简俄罗斯方块"
+          >
+            <Gamepad2 size={14} strokeWidth={1.5} />
+            <span>休息 · 俄罗斯方块</span>
+          </button>
+        )}
       </div>
 
       <div className="tool-tabs" role="tablist" aria-label="工具切换">
@@ -43,7 +54,7 @@ export function ToolsPage({ activeTool, onSelectTool }: ToolsPageProps) {
               className={`tool-tab-btn${isActive ? ' active' : ''}`}
               onClick={() => onSelectTool(tab.id)}
             >
-              <Icon size={18} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+              <Icon size={17} strokeWidth={1.5} style={{ flexShrink: 0 }} />
               <span>
                 <span className="tool-tab-title">{tab.title}</span>
                 <span className="tool-tab-sub">{tab.sub}</span>

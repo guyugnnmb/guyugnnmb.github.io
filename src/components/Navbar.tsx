@@ -2,37 +2,43 @@ import {
   BookOpen,
   FolderGit2,
   Home,
-  Moon,
   Search,
-  Sun,
+  Timer,
   Wrench,
 } from 'lucide-react';
 import type { RoutePage } from '../App';
 import { PROFILE } from '../data/profile';
-import type { ThemeMode } from '../lib/theme';
+import type { ThemeDefinition, ThemePreference } from '../lib/theme';
 import { AvatarMark } from './AvatarMark';
+import { ThemePicker } from './ThemePicker';
 
 interface NavbarProps {
   activePage: RoutePage;
-  theme: ThemeMode;
+  activeTheme: ThemeDefinition;
+  preference: ThemePreference;
+  themes: readonly ThemeDefinition[];
   onNavigate: (hash: string) => void;
-  onToggleTheme: () => void;
+  onSelectPreference: (pref: ThemePreference) => void;
   onOpenPalette: () => void;
+  onNotify: (msg: string) => void;
 }
 
 const NAV_ITEMS: Array<{ id: RoutePage; label: string; hash: string; icon: typeof Home }> = [
   { id: 'home', label: '主页', hash: '#/', icon: Home },
+  { id: 'tomato', label: '番茄钟', hash: '#/tomato', icon: Timer },
   { id: 'projects', label: '项目', hash: '#/projects', icon: FolderGit2 },
   { id: 'notes', label: '笔记', hash: '#/notes', icon: BookOpen },
-  { id: 'tools', label: '工具箱', hash: '#/tools/oi', icon: Wrench },
 ];
 
 export function Navbar({
   activePage,
-  theme,
+  activeTheme,
+  preference,
+  themes,
   onNavigate,
-  onToggleTheme,
+  onSelectPreference,
   onOpenPalette,
+  onNotify,
 }: NavbarProps) {
   return (
     <header className="navbar">
@@ -76,23 +82,28 @@ export function Navbar({
             aria-label="打开快捷命令面板"
           >
             <Search size={14} strokeWidth={1.5} />
-            <span className="cmd-trigger-text">速跳</span>
+            <span className="cmd-trigger-text">命令面板</span>
             <span className="kbd">⌘K</span>
           </button>
 
           <button
             type="button"
-            className="icon-btn"
-            onClick={onToggleTheme}
-            title={theme === 'dark' ? '切换 Nord 浅色（Snow Storm）' : '切换 Nord 暗色（Polar Night）'}
-            aria-label={theme === 'dark' ? '切换浅色主题' : '切换暗色主题'}
+            className={`icon-btn${activePage === 'tools' ? ' active' : ''}`}
+            onClick={() => onNavigate('#/tools/oi')}
+            title="工具箱"
+            aria-label="打开工具箱"
+            aria-current={activePage === 'tools' ? 'page' : undefined}
           >
-            {theme === 'dark' ? (
-              <Sun size={16} strokeWidth={1.5} />
-            ) : (
-              <Moon size={16} strokeWidth={1.5} />
-            )}
+            <Wrench size={15} strokeWidth={1.5} />
           </button>
+
+          <ThemePicker
+            activeTheme={activeTheme}
+            preference={preference}
+            themes={themes}
+            onSelectPreference={onSelectPreference}
+            onNotify={onNotify}
+          />
         </div>
       </div>
     </header>
