@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CommandPalette, type PaletteView } from './components/CommandPalette';
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
-import { TetrisModal } from './components/TetrisModal';
 import { ToastBar } from './components/ToastBar';
 import { recordPaletteOpen } from './easter/easterStore';
 import { isImeComposing } from './lib/modalA11y';
@@ -10,35 +9,34 @@ import { useTheme } from './lib/theme';
 import { HomePage } from './pages/HomePage';
 import { NotesPage } from './pages/NotesPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { TetrisPage } from './pages/TetrisPage';
 import { TomatoPage } from './pages/TomatoPage';
-import { ToolsPage, type ToolId } from './pages/ToolsPage';
+import { ToolsPage } from './pages/ToolsPage';
 
-export type RoutePage = 'home' | 'tomato' | 'projects' | 'notes' | 'tools';
+export type RoutePage = 'home' | 'tomato' | 'projects' | 'notes' | 'tools' | 'tetris';
 
 interface ParsedRoute {
   page: RoutePage;
   noteSlug?: string;
-  toolId: ToolId;
 }
-
-const VALID_TOOLS: ToolId[] = ['oi', 'linux', 'quant', 'nord'];
 
 function parseHash(rawHash: string): ParsedRoute {
   const cleaned = rawHash.replace(/^#\/?/, '').trim();
-  if (!cleaned) return { page: 'home', toolId: 'oi' };
+  if (!cleaned) return { page: 'home' };
 
   const [head, sub] = cleaned.split('/');
-  if (head === 'tomato') return { page: 'tomato', toolId: 'oi' };
-  if (head === 'projects') return { page: 'projects', toolId: 'oi' };
+  if (head === 'tomato') return { page: 'tomato' };
+  if (head === 'tetris') return { page: 'tetris' };
+  if (head === 'projects') return { page: 'projects' };
   if (head === 'notes') {
-    return { page: 'notes', noteSlug: sub ? decodeURIComponent(sub) : undefined, toolId: 'oi' };
+    return { page: 'notes', noteSlug: sub ? decodeURIComponent(sub) : undefined };
   }
   if (head === 'tools') {
-    if (sub === 'tomato') return { page: 'tomato', toolId: 'oi' };
-    const t = VALID_TOOLS.includes(sub as ToolId) ? (sub as ToolId) : 'oi';
-    return { page: 'tools', toolId: t };
+    if (sub === 'tomato') return { page: 'tomato' };
+    if (sub === 'tetris') return { page: 'tetris' };
+    return { page: 'tools' };
   }
-  return { page: 'home', toolId: 'oi' };
+  return { page: 'home' };
 }
 
 export function App() {
@@ -46,7 +44,6 @@ export function App() {
   const [route, setRoute] = useState<ParsedRoute>(() => parseHash(window.location.hash));
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteView, setPaletteView] = useState<PaletteView>('commands');
-  const [tetrisOpen, setTetrisOpen] = useState(false);
   const [petSignal, setPetSignal] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -163,29 +160,20 @@ export function App() {
         <div className="container">
           {route.page === 'home' && <HomePage onNavigate={navigate} />}
           {route.page === 'tomato' && <TomatoPage />}
+          {route.page === 'tetris' && <TetrisPage suspended={paletteOpen} />}
           {route.page === 'projects' && <ProjectsPage />}
           {route.page === 'notes' && <NotesPage slug={route.noteSlug} onNavigate={navigate} />}
           {route.page === 'tools' && (
-            <ToolsPage
-              activeTool={route.toolId}
-              onSelectTool={(id) => navigate(`#/tools/${id}`)}
-              onOpenTetris={() => setTetrisOpen(true)}
-            />
+            <ToolsPage onOpenTetris={() => navigate('#/tetris')} />
           )}
         </div>
       </main>
 
       <Footer
         petSignal={petSignal}
-        onOpenTetris={() => setTetrisOpen(true)}
+        onOpenTetris={() => navigate('#/tetris')}
         onOpenPalette={() => openPalette('commands')}
         onOpenStats={() => openPalette('stats')}
-      />
-
-      <TetrisModal
-        open={tetrisOpen}
-        suspended={paletteOpen}
-        onClose={() => setTetrisOpen(false)}
       />
 
       <CommandPalette
@@ -196,12 +184,12 @@ export function App() {
         activeTheme={activeTheme}
         themePreference={preference}
         themes={themes}
-        tetrisOpen={tetrisOpen}
+        isOnTetris={route.page === 'tetris'}
         onClose={() => setPaletteOpen(false)}
         onNavigate={navigate}
         onToggleTheme={toggleTheme}
         onSetThemePreference={setPreference}
-        onToggleTetris={() => setTetrisOpen((prev) => !prev)}
+        onOpenTetris={() => navigate('#/tetris')}
         onPetCat={handlePetCatFromPalette}
         onNotify={notify}
       />

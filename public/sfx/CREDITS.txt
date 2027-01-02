@@ -1,0 +1,17 @@
+Sound Effect Credits & Licenses
+===============================
+
+1. studio/ (Single-Syllable Studio Percussion, Hardware FM, Harp, Piano & Chimes)
+   - Versilian Community Sample Library (VCSL):
+     Yamaha TX81Z FM Piano & Clavisynth, Cajon, Claves, Hand Chimes, Concert Harp,
+     Hi-Hat Cymbal, Marimba, Vibraphone, Glockenspiel, Woodblock, Kalimba
+     Source: https://github.com/sgossner/VCSL
+     License: CC0 1.0 Universal (Public Domain)
+   - Salamander Grand Piano (via tonejs-instruments)
+     Source: https://github.com/nbrosowsky/tonejs-instruments
+     License: MIT / CC-BY 3.0 (Alexander Holm)
+
+2. techmino/ (Techmino Official SFX)
+   Source: https://github.com/26F-Studio/Techmino (media/effect/chiptune)
+   Author: 26F Studio / MrZ
+   License: GNU Lesser General Public License v3.0 (LGPL-3.0)

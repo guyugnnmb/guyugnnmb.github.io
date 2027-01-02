@@ -87,7 +87,7 @@ export function NotesPage({ slug, onNavigate }: NotesPageProps) {
     <div className="page-stack page-stack-compact">
       <div>
         <h1 className="page-title">技术笔记</h1>
-        <p className="section-sub">算法边界、系统运维与量化实验的实操复盘</p>
+        <p className="section-sub">算法边界与系统环境的实操复盘</p>
       </div>
 
       <div className="filter-bar">

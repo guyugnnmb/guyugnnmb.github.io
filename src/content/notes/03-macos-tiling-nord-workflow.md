@@ -34,5 +34,3 @@ clangd --check=main.cpp
 ### 2. macOS BSD `diff` 没有 GNU 的 `-Z`
 
 写本地对拍脚本忽略行尾空白时，Linux 下常用的 `diff -u -Z` 在 macOS 自带 BSD `diff` 上会直接报非法选项。跨平台更稳的做法是先用 `awk '{sub(/[ \t\r]+$/, "")}1'` 清洗行尾空白再做 `diff -u`，这样在 macOS 和 Ubuntu 虚拟机上行为完全一致。
-
-> 如果你也在调自己的终端或界面配色，可以切到本站「工具箱 → Nord 色板与对比度实验室」，直接挑前景色/背景色校验 WCAG AA/AAA 可读性。

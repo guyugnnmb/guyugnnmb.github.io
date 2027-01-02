@@ -42,14 +42,11 @@ summary: 一句话摘要，会显示在笔记列表卡片里。
 正文直接写标准 Markdown 和代码块即可。
 ```
 
-## 内置 4 个纯前端交互工具
+## 内置纯前端辅助工具
 
-所有核心计算引擎都抽离在 `src/tools/logic/` 并配有自动化单元测试（`src/tools/logic/tools.test.ts`）：
+核心计算引擎抽离在 `src/tools/logic/` 并配有自动化单元测试（`src/tools/logic/tools.test.ts`）：
 
-1. **OI / C++ 算力与位运算台**（`oiCalc.ts`）：按 `n` 与时限反推复杂度、估算数组空间与 macOS 8MB 局部栈溢出、`BigInt` 校验 `int32`/`int64` 溢出与 32 位可点击位掩码。
-2. **Linux 运维速算台**（`linuxOps.ts`）：`rwx` + `SUID` / `SGID` / 粘滞位 `t` 双向生成 `chmod` 命令、标准 5 段 Cron 语义翻译与未来 5 次触发时间推算。
-3. **量化复利与回撤沙盒**（`quantMath.ts`）：胜率、盈亏比、双边手续费拖累、半凯利仓位、平滑 SVG 净值与 P25-P75 蒙特卡洛区间图、回撤与回本涨幅换算。
-4. **Nord 色板与对比度实验室**（`nordColor.ts`）：Nord 16 色实时前背景配对、WCAG 2.1 AA/AAA 对比度实时测算、一键复制 CSS 变量与当前底色最佳前景色排行。
+- **OI / C++ 算力与位运算台**（`oiCalc.ts`）：按 `n` 与时限反推复杂度、估算数组空间与 macOS 8MB 局部栈溢出、`BigInt` 校验 `int32`/`int64` 溢出与 32 位可点击位掩码。
 
 ## 部署到 GitHub Pages
 

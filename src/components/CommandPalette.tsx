@@ -18,9 +18,7 @@ import {
   RotateCcw,
   Search,
   Sun,
-  Terminal,
   Timer,
-  TrendingUp,
   Wrench,
 } from 'lucide-react';
 import {
@@ -55,12 +53,12 @@ interface CommandPaletteProps {
   activeTheme: ThemeDefinition;
   themePreference: ThemePreference;
   themes: readonly ThemeDefinition[];
-  tetrisOpen: boolean;
+  isOnTetris: boolean;
   onClose: () => void;
   onNavigate: (hash: string, sectionId?: string) => void;
   onToggleTheme: () => void;
   onSetThemePreference: (pref: ThemePreference) => void;
-  onToggleTetris: () => void;
+  onOpenTetris: () => void;
   onPetCat: () => void;
   onNotify: (msg: string) => void;
 }
@@ -73,12 +71,12 @@ export function CommandPalette({
   activeTheme,
   themePreference,
   themes,
-  tetrisOpen,
+  isOnTetris,
   onClose,
   onNavigate,
   onToggleTheme,
   onSetThemePreference,
-  onToggleTetris,
+  onOpenTetris,
   onPetCat,
   onNotify,
 }: CommandPaletteProps) {
@@ -166,19 +164,19 @@ export function CommandPalette({
     const core: PaletteAction[] = [
       {
         id: 'act-tetris',
-        label: tetrisOpen ? '收起极简俄罗斯方块' : '打开极简俄罗斯方块',
+        label: '竞技俄罗斯方块（独立页面）',
         subtitle:
           easter.tetris.highScore > 0
             ? `最高分 ${easter.tetris.highScore.toLocaleString('en-US')} · 累计 ${easter.tetris.gamesPlayed} 局`
-            : '7-Bag · SRS 踢墙 · 键盘与触控支持',
+            : 'SRS+ 180° · 7-Bag · 5 预览 · Hold · DAS/ARR 手感',
         group: '彩蛋',
-        keywords: 'tetris game block 方块 俄罗斯 彩蛋 小游戏 play',
+        keywords: 'tetris tetrio game block hold tspin 方块 俄罗斯 竞技 彩蛋 小游戏 play',
         priority: 32,
-        badge: tetrisOpen ? '进行中' : undefined,
+        badge: isOnTetris ? '当前页' : undefined,
         icon: Gamepad2,
         run: () => {
-          if (!tetrisOpen) skipRestoreFocusRef.current = true;
-          onToggleTetris();
+          skipRestoreFocusRef.current = true;
+          onOpenTetris();
         },
       },
       {
@@ -271,9 +269,9 @@ export function CommandPalette({
       },
       {
         id: 'nav-tools',
-        label: '工具箱 · 四合一辅助工具',
+        label: '工具箱 · OI / C++ 算力台',
         group: '页面',
-        keywords: 'tools workbench 工具箱 工作台 辅助工具 四合一',
+        keywords: 'tools workbench oi cpp 工具箱 工作台 辅助工具',
         priority: 17,
         icon: Wrench,
         run: () => onNavigate('#/tools/oi'),
@@ -313,33 +311,6 @@ export function CommandPalette({
         priority: 21,
         icon: Cpu,
         run: () => onNavigate('#/tools/oi'),
-      },
-      {
-        id: 'tool-linux',
-        label: 'Linux 运维速算台（chmod / Cron）',
-        group: '工具箱',
-        keywords: 'linux chmod sticky cron rwx ops 运维 权限',
-        priority: 20,
-        icon: Terminal,
-        run: () => onNavigate('#/tools/linux'),
-      },
-      {
-        id: 'tool-quant',
-        label: '量化复利与回撤沙盒',
-        group: '工具箱',
-        keywords: 'quant kelly drawdown compounding etf fee 量化 回撤',
-        priority: 19,
-        icon: TrendingUp,
-        run: () => onNavigate('#/tools/quant'),
-      },
-      {
-        id: 'tool-nord',
-        label: 'Nord 色板与对比度实验室',
-        group: '工具箱',
-        keywords: 'nord color palette wcag contrast hex css 配色 对比度',
-        priority: 18,
-        icon: Palette,
-        run: () => onNavigate('#/tools/nord'),
       },
       {
         id: 'act-email',
@@ -407,7 +378,7 @@ export function CommandPalette({
 
     return [...core, ...themeItems, ...noteItems, ...projectItems];
   }, [
-    tetrisOpen,
+    isOnTetris,
     easter.tetris.highScore,
     easter.tetris.gamesPlayed,
     easter.cat.petCount,
@@ -418,7 +389,7 @@ export function CommandPalette({
     activeTheme,
     themePreference,
     themes,
-    onToggleTetris,
+    onOpenTetris,
     onPetCat,
     onToggleTheme,
     onSetThemePreference,
@@ -686,9 +657,9 @@ export function CommandPalette({
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={() => {
-                    if (!tetrisOpen) skipRestoreFocusRef.current = true;
+                    skipRestoreFocusRef.current = true;
                     onClose();
-                    if (!tetrisOpen) onToggleTetris();
+                    onOpenTetris();
                   }}
                 >
                   <Gamepad2 size={14} strokeWidth={1.5} />

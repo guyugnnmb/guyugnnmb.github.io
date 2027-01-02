@@ -41,7 +41,7 @@ export function Footer({ petSignal, onOpenTetris, onOpenPalette, onOpenStats }: 
             type="button"
             className="footer-action-btn"
             onClick={onOpenTetris}
-            aria-label="打开极简俄罗斯方块"
+            aria-label="打开竞技俄罗斯方块"
           >
             <Gamepad2 size={14} strokeWidth={1.5} />
             <span>俄罗斯方块</span>

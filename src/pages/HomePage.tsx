@@ -7,10 +7,7 @@ import {
   Cpu,
   Github,
   MapPin,
-  Palette,
-  Terminal,
   Timer,
-  TrendingUp,
 } from 'lucide-react';
 import { AvatarMark } from '../components/AvatarMark';
 import { NOW_ITEMS, NOW_META } from '../data/now';
@@ -25,10 +22,7 @@ interface HomePageProps {
 }
 
 const SECONDARY_TOOLS = [
-  { id: 'oi', title: 'OI / C++ 算力台', sub: 'BigInt · 32-bit', icon: Cpu },
-  { id: 'linux', title: 'Linux 运维速算', sub: 'chmod · Cron', icon: Terminal },
-  { id: 'quant', title: '量化复利沙盒', sub: 'Kelly · Drawdown', icon: TrendingUp },
-  { id: 'nord', title: 'Nord 配色实验室', sub: '16 Colors · WCAG', icon: Palette },
+  { id: 'oi', title: 'OI / C++ 算力台', sub: '复杂度 · 内存 · 位掩码', icon: Cpu },
 ];
 
 function formatBeijingTime(date: Date): string {
@@ -137,7 +131,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="section-head">
           <div>
             <h2 className="section-title">专注与工具</h2>
-            <p className="section-sub">主力日常番茄工作台，附带四个本地辅助计算工具</p>
+            <p className="section-sub">主力日常番茄工作台，附带 OI / C++ 算力辅助工具</p>
           </div>
           <button
             type="button"

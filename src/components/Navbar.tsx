@@ -1,6 +1,7 @@
 import {
   BookOpen,
   FolderGit2,
+  Gamepad2,
   Home,
   Search,
   Timer,
@@ -95,6 +96,17 @@ export function Navbar({
             aria-current={activePage === 'tools' ? 'page' : undefined}
           >
             <Wrench size={15} strokeWidth={1.5} />
+          </button>
+
+          <button
+            type="button"
+            className={`icon-btn${activePage === 'tetris' ? ' active' : ''}`}
+            onClick={() => onNavigate('#/tetris')}
+            title="竞技俄罗斯方块"
+            aria-label="打开竞技俄罗斯方块"
+            aria-current={activePage === 'tetris' ? 'page' : undefined}
+          >
+            <Gamepad2 size={15} strokeWidth={1.5} />
           </button>
 
           <ThemePicker

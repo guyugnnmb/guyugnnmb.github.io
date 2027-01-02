@@ -14,11 +14,13 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  /* Modern geometric/neo-grotesque sans + crisp monospace font stacks */
+  /* Modern geometric/neo-grotesque sans + crisp monospace + arena display stacks */
   --font-sans: 'Plus Jakarta Sans', 'Inter', 'Geist', 'MiSans', 'PingFang SC',
     'HarmonyOS Sans SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', 'Geist Mono', 'SF Mono', 'Roboto Mono',
     ui-monospace, Menlo, Monaco, Consolas, monospace;
+  --font-display: 'Chakra Petch', 'Barlow Condensed', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-impact: 'Barlow Condensed', 'Chakra Petch', 'DIN Condensed', 'Impact', sans-serif;
 
   /* Layout metrics */
   --container-max: 1120px;
